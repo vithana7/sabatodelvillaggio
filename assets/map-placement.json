@@ -1,0 +1,148 @@
+{
+  "pins": [
+    {
+      "n": 1,
+      "x": 65.2,
+      "y": 36.2,
+      "c": "#7FB069",
+      "goto": "p1",
+      "name": "Accoglienza"
+    },
+    {
+      "n": 2,
+      "x": 67.2,
+      "y": 46.4,
+      "c": "#7FB069",
+      "goto": "p2",
+      "name": "Pesca di beneficenza"
+    },
+    {
+      "n": 3,
+      "x": 46.1,
+      "y": 80.4,
+      "c": "#F0A458",
+      "goto": "p3",
+      "name": "Wind Strings"
+    },
+    {
+      "n": 4,
+      "x": 86.9,
+      "y": 40.9,
+      "c": "#F0A458",
+      "goto": "p4",
+      "name": "Rewiring"
+    },
+    {
+      "n": 5,
+      "x": 54.9,
+      "y": 80.3,
+      "c": "#F0A458",
+      "goto": "p5",
+      "name": "Soglia Attiva"
+    },
+    {
+      "n": 6,
+      "x": 48.4,
+      "y": 25.6,
+      "c": "#F0A458",
+      "goto": "p6",
+      "name": "Coloured Threads"
+    },
+    {
+      "n": 7,
+      "x": 43.6,
+      "y": 53.3,
+      "c": "#5E97D0",
+      "goto": "p7",
+      "name": "Cibo & vino"
+    },
+    {
+      "n": 8,
+      "x": 54.6,
+      "y": 25.6,
+      "c": "#8B6FC0",
+      "goto": "p8",
+      "name": "Le Armoniche"
+    },
+    {
+      "n": 9,
+      "x": 65.3,
+      "y": 18.5,
+      "c": "#8B6FC0",
+      "goto": "p9",
+      "name": "Consolle aperta"
+    }
+  ],
+  "texts": [
+    {
+      "t": "CORTILE",
+      "x": 59.7,
+      "y": 29.9,
+      "size": 21
+    },
+    {
+      "t": "GARAGE",
+      "x": 66.9,
+      "y": 14,
+      "size": 13
+    },
+    {
+      "t": "RIPOSTIGLIO",
+      "x": 75.9,
+      "y": 22.3,
+      "size": 7.5
+    },
+    {
+      "t": "PICCOLA SALA",
+      "x": 85.2,
+      "y": 32.1,
+      "size": 9
+    },
+    {
+      "t": "UFFICIO",
+      "x": 45.1,
+      "y": 40.4,
+      "size": 11
+    },
+    {
+      "t": "CUCINA",
+      "x": 43,
+      "y": 46,
+      "size": 11
+    },
+    {
+      "t": "BAR",
+      "x": 68.5,
+      "y": 43.1,
+      "size": 15
+    },
+    {
+      "t": "SALONE",
+      "x": 82.1,
+      "y": 47.7,
+      "size": 13
+    },
+    {
+      "t": "WC",
+      "x": 72.9,
+      "y": 63.2,
+      "size": 13
+    },
+    {
+      "t": "TERRAZZA",
+      "x": 51.3,
+      "y": 57.8,
+      "size": 15
+    },
+    {
+      "t": "GIARDINO SOTTO",
+      "x": 52.9,
+      "y": 75.8,
+      "size": 20
+    }
+  ],
+  "star": {
+    "x": 44,
+    "y": 30
+  }
+}

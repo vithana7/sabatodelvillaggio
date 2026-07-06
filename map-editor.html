@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Map placement · Sabato del Villaggio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+  :root{--plum:#472A63;--sun:#F5C242;--cream:#FdF6E3;--ink:#3A2352;--panel:#fff;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--cream);color:var(--ink);display:flex;gap:1.2rem;padding:1.2rem;align-items:flex-start;flex-wrap:wrap}
+  h1{font-family:"Baloo 2",sans-serif;font-size:1.3rem;color:var(--plum);margin-bottom:.3rem}
+  h2{font-size:.82rem;text-transform:uppercase;letter-spacing:.06em;color:var(--plum);margin:.9rem 0 .4rem}
+  .hint{font-size:.82rem;line-height:1.5;color:#6b5b7a}
+  .hint code{background:#eee3f2;border-radius:4px;padding:.05rem .3rem}
+
+  .stage{position:relative}
+  .mapwrap{background:#FFFDF7;border:3px solid var(--plum);border-radius:14px;padding:.4rem;box-shadow:4px 4px 0 #7B5AA6}
+  #map{position:relative;width:min(560px,92vw);user-select:none;touch-action:none;line-height:0}
+  #map img{display:block;width:100%;height:auto;pointer-events:none;-webkit-user-drag:none}
+  .readout{position:absolute;left:8px;bottom:8px;background:rgba(71,42,99,.9);color:#fff;font-size:.72rem;
+    padding:.2rem .5rem;border-radius:6px;font-variant-numeric:tabular-nums;pointer-events:none;opacity:0;transition:opacity .1s}
+  .readout.on{opacity:1}
+
+  .pin{position:absolute;transform:translate(-50%,-50%);border:2px solid #2E2A26;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;color:#fff;font-family:"Baloo 2",sans-serif;font-weight:800;
+    cursor:grab;touch-action:none}
+  .pin:active{cursor:grabbing}
+  .txt{position:absolute;transform:translate(-50%,-50%);font-family:"Patrick Hand","Comic Sans MS",cursive;
+    color:#2E2A26;white-space:nowrap;cursor:grab;touch-action:none;line-height:1}
+  .txt:active{cursor:grabbing}
+  .sel{outline:2px dashed #EE9A3C;outline-offset:3px;border-radius:4px}
+  .pin.sel{border-radius:50%}
+
+  .side{flex:1;min-width:300px;max-width:420px}
+  section{background:var(--panel);border:1px solid #e6dcef;border-radius:10px;padding:.7rem .8rem;margin-bottom:.8rem}
+  input[type=text],textarea,select{width:100%;font:inherit;padding:.4rem .5rem;border:1px solid #cdbfe0;border-radius:7px;background:#fff}
+  input[type=number]{width:5rem;font:inherit;padding:.35rem .4rem;border:1px solid #cdbfe0;border-radius:7px}
+  textarea{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.74rem;min-height:230px;white-space:pre;resize:vertical}
+  button{font:inherit;font-weight:600;background:var(--plum);color:#fff;border:none;border-radius:999px;padding:.4rem .9rem;cursor:pointer}
+  button.sec{background:#eadff5;color:var(--plum)}
+  button.danger{background:#c0392b}
+  .row{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-top:.5rem}
+  .muted{color:#8a7a9a;font-size:.78rem}
+  .selname{font-weight:700;color:var(--plum)}
+  #selpanel .empty{color:#8a7a9a;font-size:.82rem}
+  .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#2E7D46;color:#fff;
+    padding:.5rem 1rem;border-radius:999px;font-size:.85rem;opacity:0;transition:opacity .2s;pointer-events:none}
+  .toast.on{opacity:1}
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="mapwrap">
+    <div id="map"><img src="assets/map.png" alt="map"></div>
+  </div>
+  <div class="readout" id="readout"></div>
+</div>
+
+<div class="side">
+  <h1>Map placement</h1>
+  <div class="hint">
+    Drag the <b>dots</b> and the <b>text labels</b> onto the map.<br>
+    Click one to select it &mdash; then <code>arrow keys</code> nudge (hold <code>Shift</code> = bigger step).<br>
+    When it looks right, <b>Copy JSON</b> and send it back to me.
+  </div>
+
+  <section>
+    <h2>Add a text label</h2>
+    <div class="row">
+      <input type="text" id="newtext" placeholder="e.g. CORTILE" style="flex:1;min-width:8rem">
+      <button id="addtext">Add</button>
+    </div>
+    <div class="muted" style="margin-top:.4rem">New labels appear in the middle &mdash; drag into place.</div>
+  </section>
+
+  <section id="selpanel">
+    <h2>Selected item</h2>
+    <div class="empty">Nothing selected. Click a dot or label.</div>
+  </section>
+
+  <section>
+    <h2>JSON <span class="muted">(auto-updates)</span></h2>
+    <textarea id="json" spellcheck="false"></textarea>
+    <div class="row">
+      <button id="copy">Copy JSON</button>
+      <button class="sec" id="load">Load from box</button>
+      <button class="sec" id="reset">Reset to defaults</button>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ---- coordinate model: x,y are PERCENT (0-100) of the map image; text "size" is in brochure viewBox-440 units ----
+const DEFAULTS = {
+  pins: [
+    {n:1,x:52,y:39,c:"#7FB069",goto:"p1",name:"Accoglienza"},
+    {n:2,x:58,y:46,c:"#7FB069",goto:"p2",name:"Pesca di beneficenza"},
+    {n:3,x:38,y:80,c:"#F0A458",goto:"p3",name:"Wind Strings"},
+    {n:4,x:84,y:55,c:"#F0A458",goto:"p4",name:"Rewiring"},
+    {n:5,x:53,y:84,c:"#F0A458",goto:"p5",name:"Soglia Attiva"},
+    {n:6,x:58,y:26,c:"#F0A458",goto:"p6",name:"Coloured Threads"},
+    {n:7,x:37,y:60,c:"#5E97D0",goto:"p7",name:"Cibo & vino"},
+    {n:8,x:46,y:31,c:"#8B6FC0",goto:"p8",name:"Le Armoniche"},
+    {n:9,x:68,y:18,c:"#8B6FC0",goto:"p9",name:"Consolle aperta"}
+  ],
+  texts: [
+    {t:"CORTILE",x:46,y:33,size:14},
+    {t:"GARAGE",x:61,y:14,size:10},
+    {t:"RIPOSTIGLIO",x:82,y:20,size:9},
+    {t:"PICCOLA SALA",x:87,y:31,size:9},
+    {t:"UFFICIO",x:40,y:40,size:11},
+    {t:"CUCINA",x:40,y:47,size:11},
+    {t:"BAR",x:58,y:42,size:15},
+    {t:"SALONE",x:86,y:49,size:13},
+    {t:"WC",x:79,y:66,size:10},
+    {t:"TERRAZZA",x:49,y:61,size:15},
+    {t:"GIARDINO SOTTO",x:49,y:89,size:12}
+  ]
+};
+const clone = o => JSON.parse(JSON.stringify(o));
+let state = clone(DEFAULTS);
+let sel = null;      // {type:'pin'|'text', i}
+let drag = null;
+
+const map = document.getElementById('map');
+const readout = document.getElementById('readout');
+const jsonBox = document.getElementById('json');
+const selpanel = document.getElementById('selpanel');
+const r1 = n => Math.round(n*10)/10;
+
+function pinPx(){ return map.clientWidth * 0.0555; }
+function unit(){ return map.clientWidth / 440; }   // px per brochure viewBox unit
+
+function render(){
+  [...map.querySelectorAll('.pin,.txt')].forEach(e=>e.remove());
+  state.pins.forEach((p,i)=>{
+    const el=document.createElement('div'); el.className='pin'; el.textContent=p.n;
+    el.style.background=p.c; el.dataset.type='pin'; el.dataset.i=i;
+    map.appendChild(el); p._el=el;
+  });
+  state.texts.forEach((t,i)=>{
+    const el=document.createElement('div'); el.className='txt'; el.textContent=t.t;
+    el.dataset.type='text'; el.dataset.i=i;
+    map.appendChild(el); t._el=el;
+  });
+  layout(); attachHandlers(); updateJSON(); paintSel();
+}
+function layout(){
+  const d=pinPx(), u=unit();
+  state.pins.forEach(p=>{ const e=p._el; e.style.left=p.x+'%'; e.style.top=p.y+'%';
+    e.style.width=d+'px'; e.style.height=d+'px'; e.style.fontSize=(d*0.56)+'px'; });
+  state.texts.forEach(t=>{ const e=t._el; e.style.left=t.x+'%'; e.style.top=t.y+'%';
+    e.style.fontSize=(t.size*u)+'px'; });
+}
+function attachHandlers(){
+  map.querySelectorAll('.pin,.txt').forEach(el=>{
+    el.addEventListener('pointerdown',onDown);
+  });
+}
+function itemOf(el){ const t=el.dataset.type, i=+el.dataset.i; return t==='pin'?state.pins[i]:state.texts[i]; }
+function onDown(e){
+  e.preventDefault();
+  const el=e.currentTarget; el.setPointerCapture(e.pointerId);
+  sel={type:el.dataset.type,i:+el.dataset.i}; paintSel();
+  drag={el,item:itemOf(el)};
+  moveTo(e);
+  el.addEventListener('pointermove',onMove);
+  el.addEventListener('pointerup',onUp,{once:true});
+}
+function moveTo(e){
+  const r=map.getBoundingClientRect();
+  let x=(e.clientX-r.left)/r.width*100, y=(e.clientY-r.top)/r.height*100;
+  x=Math.max(0,Math.min(100,x)); y=Math.max(0,Math.min(100,y));
+  drag.item.x=r1(x); drag.item.y=r1(y);
+  drag.el.style.left=drag.item.x+'%'; drag.el.style.top=drag.item.y+'%';
+  showReadout(drag.item.x,drag.item.y); updateJSON();
+}
+function onMove(e){ if(drag) moveTo(e); }
+function onUp(e){ if(drag){drag.el.removeEventListener('pointermove',onMove);} drag=null; hideReadout(); }
+
+function showReadout(x,y){ readout.textContent=`x ${x}%  ·  y ${y}%`; readout.classList.add('on'); }
+function hideReadout(){ readout.classList.remove('on'); }
+
+function paintSel(){
+  map.querySelectorAll('.sel').forEach(e=>e.classList.remove('sel'));
+  if(sel){ const it=sel.type==='pin'?state.pins[sel.i]:state.texts[sel.i]; if(it&&it._el) it._el.classList.add('sel'); }
+  renderSelPanel();
+}
+function renderSelPanel(){
+  if(!sel){ selpanel.innerHTML='<h2>Selected item</h2><div class="empty">Nothing selected. Click a dot or label.</div>'; return; }
+  if(sel.type==='pin'){
+    const p=state.pins[sel.i];
+    selpanel.innerHTML=`<h2>Selected item</h2>
+      <div><span class="selname">Dot ${p.n}</span> — ${p.name}</div>
+      <div class="muted" style="margin-top:.4rem">x ${p.x}% · y ${p.y}% · colour ${p.c}</div>
+      <div class="muted">Drag it or use arrow keys. (Dots can't be deleted.)</div>`;
+  } else {
+    const t=state.texts[sel.i];
+    selpanel.innerHTML=`<h2>Selected item</h2>
+      <div class="row"><input type="text" id="ed_t" value="${t.t.replace(/"/g,'&quot;')}" style="flex:1"></div>
+      <div class="row">
+        <label>size <input type="number" id="ed_s" value="${t.size}" min="5" max="40" step="0.5"></label>
+        <span class="muted">x ${t.x}% · y ${t.y}%</span>
+      </div>
+      <div class="row"><button class="danger" id="ed_del">Delete label</button></div>`;
+    document.getElementById('ed_t').addEventListener('input',ev=>{ t.t=ev.target.value; t._el.textContent=t.t; updateJSON(); });
+    document.getElementById('ed_s').addEventListener('input',ev=>{ t.size=parseFloat(ev.target.value)||10; layout(); updateJSON(); });
+    document.getElementById('ed_del').addEventListener('click',()=>{ state.texts.splice(sel.i,1); sel=null; render(); });
+  }
+}
+function updateJSON(){
+  const out={pins:state.pins.map(p=>({n:p.n,x:p.x,y:p.y,c:p.c,goto:p.goto,name:p.name})),
+             texts:state.texts.map(t=>({t:t.t,x:t.x,y:t.y,size:t.size}))};
+  jsonBox.value=JSON.stringify(out,null,2);
+}
+
+// keyboard nudge
+document.addEventListener('keydown',e=>{
+  if(!sel) return;
+  if(['INPUT','TEXTAREA'].includes(document.activeElement.tagName)) return;
+  const it=sel.type==='pin'?state.pins[sel.i]:state.texts[sel.i]; if(!it) return;
+  const step=e.shiftKey?1:0.2; let used=true;
+  if(e.key==='ArrowLeft') it.x=r1(Math.max(0,it.x-step));
+  else if(e.key==='ArrowRight') it.x=r1(Math.min(100,it.x+step));
+  else if(e.key==='ArrowUp') it.y=r1(Math.max(0,it.y-step));
+  else if(e.key==='ArrowDown') it.y=r1(Math.min(100,it.y+step));
+  else if((e.key==='Delete'||e.key==='Backspace')&&sel.type==='text'){ state.texts.splice(sel.i,1); sel=null; render(); used=true; }
+  else used=false;
+  if(used){ e.preventDefault(); if(it._el){it._el.style.left=it.x+'%';it._el.style.top=it.y+'%';} updateJSON(); renderSelPanel(); }
+});
+
+// controls
+document.getElementById('addtext').addEventListener('click',()=>{
+  const v=document.getElementById('newtext').value.trim(); if(!v) return;
+  state.texts.push({t:v,x:50,y:50,size:13}); document.getElementById('newtext').value='';
+  render(); sel={type:'text',i:state.texts.length-1}; paintSel();
+});
+document.getElementById('newtext').addEventListener('keydown',e=>{ if(e.key==='Enter') document.getElementById('addtext').click(); });
+document.getElementById('copy').addEventListener('click',async()=>{
+  try{ await navigator.clipboard.writeText(jsonBox.value); toast('JSON copied — send it to me'); }
+  catch{ jsonBox.select(); document.execCommand('copy'); toast('JSON copied'); }
+});
+document.getElementById('load').addEventListener('click',()=>{
+  try{ const d=JSON.parse(jsonBox.value);
+    state={pins:d.pins||DEFAULTS.pins,texts:d.texts||[]}; sel=null; render(); toast('Loaded'); }
+  catch{ toast('Invalid JSON'); }
+});
+document.getElementById('reset').addEventListener('click',()=>{ state=clone(DEFAULTS); sel=null; render(); toast('Reset'); });
+window.addEventListener('resize',layout);
+let toastT; function toast(m){ const el=document.getElementById('toast'); el.textContent=m; el.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('on'),1600); }
+
+// wait for map image to size, then render
+const img=map.querySelector('img');
+if(img.complete) render(); else img.addEventListener('load',render);
+</script>
+</body>
+</html>
